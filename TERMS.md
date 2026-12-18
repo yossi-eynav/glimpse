@@ -41,6 +41,10 @@ We give you a personal, non-exclusive, non-transferable license to use Glimpse, 
 revoke. You may not sell or resell Glimpse. You may not use it to get around Google's limits, or
 to misuse Google's services.
 
+## Updates
+
+Glimpse updates itself automatically. It checks for a new version when it starts and every few hours, installs it, and restarts. This cannot be turned off.
+
 ## Privacy
 
 Our [Privacy Policy](PRIVACY.md) explains what Glimpse accesses and how it handles your

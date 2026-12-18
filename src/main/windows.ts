@@ -46,6 +46,7 @@ export function createWindows(opts: { preloadDir: string; onClosed(kind: Kind): 
   return {
     show,
     get: (kind: Kind) => open.get(kind),
+    anyOpen: () => open.size > 0,
     close: (kind: Kind) => open.get(kind)?.close(),
   };
 }

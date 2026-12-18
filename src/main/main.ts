@@ -19,6 +19,7 @@ import { createPickerClient } from '../core/picker/picker-client.ts';
 import { systemClock } from '../core/rotation/clock.ts';
 import { createRotationEngine } from '../core/rotation/engine.ts';
 import { startAnalytics, track } from './analytics.ts';
+import { DOWNLOAD_URL, offerMoveToApplications, startAutoUpdate } from './auto-update.ts';
 import { registerIpc } from './ipc.ts';
 import { createLoginItem } from './platform/login-item.ts';
 import { createSafeStorageBox } from './platform/safe-storage-box.ts';
@@ -56,6 +57,7 @@ function largestDisplaySize(): { width: number; height: number } {
 async function main(): Promise<void> {
   await app.whenReady();
   app.dock?.hide();
+  if (await offerMoveToApplications()) return;
 
   const appDir = app.getAppPath();
   const dataDir = app.getPath('userData');
@@ -140,7 +142,9 @@ async function main(): Promise<void> {
   });
   registerIpc({ session, engine, windows, track });
 
+  let signingIn = false;
   const runSignIn = async (): Promise<boolean> => {
+    signingIn = true;
     track('sign_in_started');
     try {
       const { email } = await signIn({ google, tokenStore, openExternal, startLoopback: () => startLoopbackServer({ timeoutMs: 5 * 60_000 }) });
@@ -151,6 +155,8 @@ async function main(): Promise<void> {
       track('sign_in_failed', { reason: signInFailureReason(e) });
       void dialog.showMessageBox({ type: 'warning', message: 'Sign-in was not completed', detail: (e as Error).message });
       return false;
+    } finally {
+      signingIn = false;
     }
   };
 
@@ -184,6 +190,7 @@ async function main(): Promise<void> {
       await signOut({ engine, google, tokenStore, photos });
     },
     contact: () => openExternal(contactLink({ appVersion: app.getVersion(), osVersion: process.getSystemVersion() })),
+    downloadUpdate: () => openExternal(DOWNLOAD_URL),
     quit: () => app.quit(),
   };
 
@@ -196,10 +203,12 @@ async function main(): Promise<void> {
     void Promise.resolve(handler()).catch((e: unknown) => consoleLog('error', 'Menu action failed', { id, error: String(e) }));
   };
 
+  const updates = startAutoUpdate({ isBusy: () => signingIn || windows.anyOpen(), onChange: () => renderMenu() });
+
   const tray = createTray({ iconPath: join(appDir, 'assets', 'trayTemplate.png'), onClick });
   function renderMenu() {
     const state = engine.getState();
-    tray.render(menuModel({ state, notice: currentNotice({ state, isOnline: net.isOnline(), lowDisk }), now: Date.now() }));
+    tray.render(menuModel({ state, notice: currentNotice({ state, isOnline: net.isOnline(), lowDisk, needsManualUpdate: updates.needsManualUpdate() }), now: Date.now() }));
   }
   engine.onChange(renderMenu);
   renderMenu();

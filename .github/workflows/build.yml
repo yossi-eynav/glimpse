@@ -165,6 +165,11 @@ jobs:
           shopt -s failglob
           cp dl/*-universal.dmg Glimpse-universal.dmg
           cp dl/*-universal.zip Glimpse-universal.zip
+          # Installed copies update when currentRelease differs from their own version, so bumping
+          # "version" in package.json is what rolls an update out (src/main/auto-update.ts).
+          jq -n --arg version "$VERSION" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Glimpse-universal.zip" \
+            '{currentRelease: $version, releases: [{version: $version, updateTo: {version: $version, name: "Glimpse \($version)", notes: "", pub_date: $date, url: $url}}]}' > update-mac.json
           cat > notes.md <<EOF
           Glimpse $VERSION, built from [$SHA7](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) on $(date -u +%Y-%m-%dT%H:%M:%SZ).
 
@@ -188,3 +193,5 @@ jobs:
             gh release create latest --title "$title" --notes-file notes.md --latest
           fi
           gh release upload latest Glimpse-universal.dmg Glimpse-universal.zip --clobber
+          # Last, so the feed never announces a version whose zip isn't there yet.
+          gh release upload latest update-mac.json --clobber

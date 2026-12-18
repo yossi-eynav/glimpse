@@ -8,7 +8,7 @@
 ## Summary
 
 Glimpse shows photos you pick from Google Photos as your Mac's wallpaper.
-Your photos and Google account details stay on your Mac, and we never see them. Glimpse talks to Google, to sign you in and fetch the photos you picked, and sends anonymous usage events to our analytics provider, Aptabase.
+Your photos and Google account details stay on your Mac, and we never see them. Glimpse talks to Google, to sign you in and fetch the photos you picked, sends anonymous usage events to our analytics provider, Aptabase, and checks GitHub for updates.
 
 ## What Glimpse accesses
 
@@ -50,7 +50,7 @@ Glimpse does not write log files. Messages it prints while running hide your tok
 ## Who it's shared with
 
 Glimpse sends your Google sign-in information **only to Google**, to sign you in and to download the photos you
-picked. Signing in and picking photos happen on Google's own pages, in your web browser. The only other service Glimpse contacts is Aptabase, which receives anonymous usage events and never your Google data.
+picked. Signing in and picking photos happen on Google's own pages, in your web browser. Glimpse contacts two other services: Aptabase, which receives anonymous usage events, and GitHub, where it checks for and downloads new versions of itself. Like any website, GitHub sees your IP address when that happens. Neither receives your Google data.
 
 We do not sell, rent, or share your information, and we do not use it for advertising. Glimpse has no ads and does not track you across apps or websites.
 

@@ -131,6 +131,11 @@ install. Their install scripts are approved in `package.json` (`allowScripts`), 
 | Pull request from this repository | Type check, tests and the build |
 | Pull request from a fork | Type check and tests only; forks never get the secrets |
 
+**Shipping an update**: run `npm version minor --no-git-tag-version` (or `patch`), commit and push to
+`main`. Installed copies check for a new version on launch and every 4 hours, download it, and
+restart into it without asking. Pushes that don't change `version` replace the public download but
+don't reach installed copies. Only Developer ID signed builds can update.
+
 A newer push to the same branch cancels the older run. A failed run never changes the latest
 release.
 

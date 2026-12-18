@@ -57,3 +57,8 @@ test('a needsReauth account still gets the signed-in menu', () => {
   const items = menuModel({ state: state(['saved'], true), notice: null, now: 0 });
   assert.ok(items.some((i) => i.kind === 'action' && i.id === 'chooseImages'));
 });
+
+test('an update that could not be installed comes first', () => {
+  const notice = currentNotice({ state: { account: { status: 'needsReauth' } } as never, isOnline: true, lowDisk: true, needsManualUpdate: true });
+  assert.equal(notice?.action, 'downloadUpdate');
+});
