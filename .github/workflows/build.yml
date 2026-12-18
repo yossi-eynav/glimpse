@@ -94,9 +94,10 @@ jobs:
           printf '%s' "$DEVELOPER_ID_P12_BASE64" | base64 -D > "$RUNNER_TEMP/cert.p12"
           security import "$RUNNER_TEMP/cert.p12" -f pkcs12 -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
           rm "$RUNNER_TEMP/cert.p12"
-          # Apple's intermediate certificate; without it the identity is not valid.
+          # Apple's intermediate certificate; without it the identity is not valid. The .p12 may already
+          # contain it, and importing it twice is an error. The identity check below catches real failures.
           curl -fsSL -o "$RUNNER_TEMP/intermediate.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
-          security import "$RUNNER_TEMP/intermediate.cer" -k "$keychain"
+          security import "$RUNNER_TEMP/intermediate.cer" -k "$keychain" || true
           # Lets codesign use the key without a password dialog.
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
           security list-keychains -d user -s "$keychain" login.keychain-db

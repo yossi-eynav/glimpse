@@ -151,6 +151,9 @@ repository secrets. If any is missing, the build fails and names it.
 | `APPLE_API_KEY_P8` | Contents of an App Store Connect API key (`.p8`, Developer role) |
 | `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | That key's ID and issuer ID |
 
+`scripts/copy-signing-secrets.sh` exports the certificate and puts the two `.p12` values on your
+clipboard, one after the other.
+
 The repository must be public for anyone to download the releases.
 
 ## Known limitations
