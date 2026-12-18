@@ -1,7 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
-const notarize = process.env.APPLE_TEAM_ID && process.env.NOTARY_KEYCHAIN_PROFILE;
+// Notarization credentials: a saved Keychain profile on a developer's Mac, or an App Store Connect
+// API key in CI. @electron/notarize accepts only one kind at a time.
+const { NOTARY_KEYCHAIN_PROFILE, APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER } = process.env;
+const notarize = NOTARY_KEYCHAIN_PROFILE
+  ? { keychainProfile: NOTARY_KEYCHAIN_PROFILE }
+  : APPLE_API_KEY && { appleApiKey: APPLE_API_KEY, appleApiKeyId: APPLE_API_KEY_ID, appleApiIssuer: APPLE_API_ISSUER };
 
 export default {
   packagerConfig: {
@@ -9,14 +14,11 @@ export default {
     appBundleId: 'com.yossieynav.glimpse',
     icon: 'assets/icon', // assets/icon.icns, made from assets/wallpaper.png
     extendInfo: { LSUIElement: true },
-    extraResource: ['build/glimpse-helper', 'config/google.json'],
+    extraResource: ['build/glimpse-helper', 'config/google.json', 'config/aptabase.json'],
     ignore: [/^\/(src|tests|specs|native|scripts|\.specify|\.claude|build|config)(\/|$)/],
     ...(notarize && {
       osxSign: {},
-      osxNotarize: {
-        teamId: process.env.APPLE_TEAM_ID,
-        keychainProfile: process.env.NOTARY_KEYCHAIN_PROFILE,
-      },
+      osxNotarize: notarize,
     }),
   },
   hooks: {

@@ -3,7 +3,7 @@
 **Product:** Glimpse
 **Publisher:** The developer of Glimpse, an independent developer ("we", "us")
 **Contact:** [yossi.eynav@gmail.com](mailto:yossi.eynav@gmail.com)
-**Last updated:** 2026-11-01
+**Last updated:** 2026-12-19
 
 ## Agreement
 
@@ -44,7 +44,7 @@ to misuse Google's services.
 ## Privacy
 
 Our [Privacy Policy](PRIVACY.md) explains what Glimpse accesses and how it handles your
-information. In short, everything stays on your Mac, and nothing is sent to us.
+information. In short, your photos stay on your Mac, and Glimpse sends only anonymous usage events.
 
 ## No warranty
 

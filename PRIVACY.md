@@ -3,13 +3,12 @@
 **Product:** Glimpse
 **Publisher:** The developer of Glimpse, an independent developer ("we", "us")
 **Contact:** [yossi.eynav@gmail.com](mailto:yossi.eynav@gmail.com)
-**Last updated:** 2026-11-01
+**Last updated:** 2026-12-19
 
 ## Summary
 
 Glimpse shows photos you pick from Google Photos as your Mac's wallpaper.
-Everything stays on your Mac. We never see your photos, and nothing is sent to us. Glimpse talks
-only to Google, and only to sign you in and fetch the photos you picked.
+Your photos and Google account details stay on your Mac, and we never see them. Glimpse talks to Google, to sign you in and fetch the photos you picked, and sends anonymous usage events to our analytics provider, Aptabase.
 
 ## What Glimpse accesses
 
@@ -33,12 +32,11 @@ Glimpse uses this information only to:
 - keep working when you are offline, using the copies saved on your Mac;
 - show which Google account is signed in.
 
-Glimpse does not use your information for anything else.
+Glimpse does not use your Google information for anything else. Separately, it sends the anonymous usage events described below.
 
 ## Where it's stored
 
-Everything is stored **only on your Mac**. We do not run any servers, and nothing is stored
-with us. On your Mac, Glimpse keeps:
+Everything is stored **only on your Mac**. We do not run any servers. The only thing stored elsewhere is the anonymous usage data described below. On your Mac, Glimpse keeps:
 
 - copies of your picked photos, sized for your screen, and small thumbnails;
 - the ID, size, and date of each picked photo, so it knows which photos you chose;
@@ -51,12 +49,19 @@ Glimpse does not write log files. Messages it prints while running hide your tok
 
 ## Who it's shared with
 
-Glimpse sends information **only to Google**, to sign you in and to download the photos you
-picked. Signing in and picking photos happen on Google's own pages, in your web browser. Glimpse
-sends nothing to us or to anyone else.
+Glimpse sends your Google sign-in information **only to Google**, to sign you in and to download the photos you
+picked. Signing in and picking photos happen on Google's own pages, in your web browser. The only other service Glimpse contacts is Aptabase, which receives anonymous usage events and never your Google data.
 
-We do not sell, rent, or share your information, and we do not use it for advertising. Glimpse
-has no analytics, no ads, and no tracking.
+We do not sell, rent, or share your information, and we do not use it for advertising. Glimpse has no ads and does not track you across apps or websites.
+
+## Anonymous usage data
+
+Glimpse sends anonymous usage events so we can see which features are used and fix problems. They are processed for us by [Aptabase](https://aptabase.com), in its EU region. This is part of the app and cannot be turned off; if you do not want it, please do not use Glimpse.
+
+- **What is sent:** actions such as opening the app, signing in, adding photos (as a rough range, like "2-5"), changing the interval, or pausing; a short error type if sign-in fails; the app version, macOS version and language; and a random session ID that is not saved on your Mac.
+- **Country:** Aptabase works out your country from your IP address. It does not store the IP address.
+- **What is never sent:** your email address, Google account details, photos, photo IDs or file names.
+- **Daily count:** Glimpse saves the date it last reported being used, on your Mac only, so each day is counted once.
 
 ## Google API Services User Data Policy
 
@@ -79,8 +84,7 @@ You can also cancel Glimpse's access to your Google account at any time at
 
 ## Security
 
-Your sign-in tokens are encrypted with a key held in your macOS Keychain. Your photos and other
-data never leave your Mac, except to come from Google. No system is perfectly secure, so please
+Your sign-in tokens are encrypted with a key held in your macOS Keychain. Glimpse never sends your photos anywhere; it only downloads them from Google. No system is perfectly secure, so please
 keep your Mac protected with a password.
 
 ## Children
@@ -91,8 +95,7 @@ Glimpse is not meant for children under 13. Google's own age rules apply to Goog
 
 Depending on where you live, laws such as the GDPR, the UK GDPR, and California privacy law give
 you rights to see, correct, and delete your personal information, and to object to its use.
-Because we hold no personal information about you, all of your data is on your Mac and under
-your control. You can see it in the folders above, and delete it as described in "Keeping and
+Your photos, account details and settings are on your Mac and under your control. The usage events carry no name, email or lasting ID, so we cannot tell which ones came from you. You can see it in the folders above, and delete it as described in "Keeping and
 deleting your data". If you have questions, contact us.
 
 ## Changes to this policy

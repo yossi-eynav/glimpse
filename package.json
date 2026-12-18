@@ -18,6 +18,7 @@
     "make": "npm run build && npm run build:native && electron-forge make --arch=universal"
   },
   "dependencies": {
+    "@aptabase/electron": "0.3.1",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@mui/icons-material": "9.5.0",

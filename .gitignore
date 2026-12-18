@@ -3,6 +3,7 @@ dist/
 out/
 build/
 config/google.json
+config/aptabase.json
 .DS_Store
 *.log
 .claude/settings.local.json

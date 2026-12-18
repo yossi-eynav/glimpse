@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import type { RotationEngine } from '../core/rotation/engine.ts';
 import { validateInterval } from '../core/rotation/custom-interval.ts';
+import type { Track } from '../core/analytics/usage.ts';
 import type { createSelectionSession } from '../core/library/selection-session.ts';
 import { Channels, type IntervalUnit } from '../shared/ipc-types.ts';
 import type { Windows } from './windows.ts';
@@ -12,11 +13,15 @@ export function registerIpc(deps: {
   session: ReturnType<typeof createSelectionSession>;
   engine: RotationEngine;
   windows: Windows;
+  track?: Track;
 }): void {
-  const { session, engine, windows } = deps;
+  const { session, engine, windows, track = () => {} } = deps;
 
   ipcMain.handle(Channels.getDraft, () => session.view() ?? session.open());
-  ipcMain.handle(Channels.pick, () => session.pick());
+  ipcMain.handle(Channels.pick, () => {
+    track('google_picker_opened');
+    return session.pick();
+  });
   ipcMain.handle(Channels.cancelPick, () => session.cancelPick());
   ipcMain.handle(Channels.remove, (_e, id: unknown) => {
     if (typeof id !== 'string') throw new TypeError('id must be a string');
@@ -38,6 +43,7 @@ export function registerIpc(deps: {
     const result = validateInterval(value, unit as IntervalUnit);
     if (!result.ok) return result;
     await engine.setInterval(result.minutes);
+    track('interval_changed', { minutes: result.minutes, source: 'custom' });
     windows.close('custom-interval');
     return { ok: true };
   });

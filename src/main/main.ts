@@ -1,6 +1,7 @@
 import { app, dialog, net, powerMonitor, safeStorage, screen, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { countBucket, createDailyActive, menuEvent, signInFailureReason } from '../core/analytics/usage.ts';
 import { createGoogleClient } from '../core/auth/google-client.ts';
 import { persistRefreshedTokens, signIn } from '../core/auth/sign-in.ts';
 import { signOut } from '../core/auth/sign-out.ts';
@@ -17,6 +18,7 @@ import { loadState, saveState } from '../core/persistence/state-file.ts';
 import { createPickerClient } from '../core/picker/picker-client.ts';
 import { systemClock } from '../core/rotation/clock.ts';
 import { createRotationEngine } from '../core/rotation/engine.ts';
+import { startAnalytics, track } from './analytics.ts';
 import { registerIpc } from './ipc.ts';
 import { createLoginItem } from './platform/login-item.ts';
 import { createSafeStorageBox } from './platform/safe-storage-box.ts';
@@ -29,6 +31,8 @@ import { createTray } from './tray.ts';
 import { createWindows } from './windows.ts';
 
 const isPrimaryInstance = app.requestSingleInstanceLock();
+// Analytics first: both register privileged schemes, and Electron keeps only the last call (see analytics.ts).
+if (isPrimaryInstance) startAnalytics();
 registerSchemes();
 
 // A menu bar app: closing every window must not quit it (FR-001).
@@ -67,6 +71,10 @@ async function main(): Promise<void> {
   persistRefreshedTokens(google, tokenStore);
   const stored = await tokenStore.load();
   if (stored) google.oauth.setCredentials(stored);
+
+  track('app_started');
+  const dailyActive = createDailyActive({ fs, path: join(dataDir, 'analytics.json'), clock: systemClock, track });
+  void dailyActive.check().catch(() => {});
 
   const state = await loadState(fs, dataDir);
   if (!stored && state.account.status !== 'signedOut') state.account = { status: 'needsReauth', email: state.account.email };
@@ -114,7 +122,11 @@ async function main(): Promise<void> {
       consoleLog('warn', 'Low disk space: stopped saving new photos');
       renderMenu();
     },
-    onSelectionCommitted: ({ addedIds }) => engine.selectionChanged({ addedIds }),
+    onSelectionCommitted: ({ addedIds }) => {
+      if (addedIds.length > 0) track('photos_added', { count: countBucket(addedIds.length) });
+      track('selection_saved', { total: countBucket(engine.getState().selection.photos.length) });
+      return engine.selectionChanged({ addedIds });
+    },
   });
 
   const loginItem = createLoginItem(app);
@@ -126,14 +138,17 @@ async function main(): Promise<void> {
     isKnownId: (id) =>
       Boolean(session.view()?.photos.some((p) => p.id === id) || engine.getState().selection.photos.some((p) => p.id === id)),
   });
-  registerIpc({ session, engine, windows });
+  registerIpc({ session, engine, windows, track });
 
   const runSignIn = async (): Promise<boolean> => {
+    track('sign_in_started');
     try {
       const { email } = await signIn({ google, tokenStore, openExternal, startLoopback: () => startLoopbackServer({ timeoutMs: 5 * 60_000 }) });
       await engine.update((s) => (s.account = { status: 'signedIn', email }));
+      track('sign_in_succeeded');
       return true;
     } catch (e) {
+      track('sign_in_failed', { reason: signInFailureReason(e) });
       void dialog.showMessageBox({ type: 'warning', message: 'Sign-in was not completed', detail: (e as Error).message });
       return false;
     }
@@ -162,6 +177,7 @@ async function main(): Promise<void> {
     toggleLogin: async () => {
       loginItem.setEnabled(!engine.getState().settings.startAtLogin);
       await engine.update((s) => (s.settings.startAtLogin = loginItem.isEnabled()));
+      track('start_at_login_changed', { enabled: loginItem.isEnabled() });
     },
     signOut: async () => {
       windows.close('selection');
@@ -175,6 +191,8 @@ async function main(): Promise<void> {
     const interval = /^interval:(\d+)$/.exec(id);
     const handler = interval ? () => engine.setInterval(Number(interval[1])) : handlers[id];
     if (!handler) return consoleLog('warn', 'No handler for menu item', { id });
+    const usage = menuEvent(id);
+    if (usage) track(usage.event, usage.props);
     void Promise.resolve(handler()).catch((e: unknown) => consoleLog('error', 'Menu action failed', { id, error: String(e) }));
   };
 
@@ -192,6 +210,7 @@ async function main(): Promise<void> {
   };
   const tickAndRetry = async () => {
     retryIfOnline();
+    void dailyActive.check().catch(() => {});
     await engine.tick();
   };
 
@@ -202,6 +221,7 @@ async function main(): Promise<void> {
     await desktop.start();
   } catch (e) {
     // Keep the tray running so sign-in and choosing photos still work.
+    track('helper_start_failed');
     dialog.showErrorBox('Glimpse could not start its wallpaper helper', (e as Error).message);
     return;
   }

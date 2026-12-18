@@ -27,18 +27,14 @@ is always on the [latest release](https://github.com/yossi-eynav/glimpse/release
 or [Glimpse-universal.zip](https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse-universal.zip).
 
 1. Download **Glimpse-universal.dmg**, open it, and drag Glimpse to Applications.
-2. Open Glimpse. macOS says it can't check it for malware, because Glimpse isn't notarized by
-   Apple. Click **Done**.
-3. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to
-   Glimpse. Confirm with your password. On macOS 15 and later, right-click → Open no longer
-   skips this step.
-4. Glimpse appears in the menu bar. You only need to do this once.
+2. Open Glimpse. macOS asks you to confirm the first time, because it came from the internet.
+   Click **Open**.
+3. Glimpse appears in the menu bar.
+
+Glimpse is signed with a Developer ID and notarized by Apple.
 
 After an update, macOS may ask to let Glimpse use its saved sign-in in your Keychain. Choose
 **Always Allow**.
-
-If you're comfortable with Terminal, you can skip steps 2–3 by running
-`xattr -dr com.apple.quarantine /Applications/Glimpse.app` once after copying the app.
 
 ## Requirements (to build from source)
 
@@ -89,6 +85,15 @@ changes, and reports manual changes. See
 
 Tests never change your real wallpaper: they drive a fake helper (`tests/support/fake-helper.mjs`).
 
+## Usage analytics
+
+Anonymous usage events go to [Aptabase](https://aptabase.com) (EU region). The app key is
+`appKey` in `config/aptabase.json` (git-ignored; copy `config/aptabase.example.json`). Until it is
+set, nothing is sent, and packaging needs the file to exist. CI takes it from the
+`APTABASE_APP_KEY` repository secret. Event names and the
+rules for what may be sent are in `src/core/analytics/usage.ts`. Never send email, Google data,
+photo IDs, file names or error messages, and update `PRIVACY.md` when what is sent changes.
+
 ## Package, sign and notarize
 
 ```sh
@@ -97,17 +102,19 @@ npm run make
 
 This builds a universal `.app`, plus a zip and a DMG, in `out/make/`. By default the app is
 ad-hoc signed (`scripts/adhoc-sign.sh`, run after packaging), which needs no Apple Developer
-account. Users then approve it once with **Open Anyway** (see [Install](#install)).
-`scripts/check-package.sh out/Glimpse-darwin-universal/Glimpse.app` checks the signature,
-architectures and bundled files.
+account. Anyone else who downloads such a build has to approve it with **Open Anyway** in System
+Settings. `scripts/check-package.sh out/Glimpse-darwin-universal/Glimpse.app` checks the signature,
+notarization, architectures and bundled files; add `adhoc` for an ad-hoc build.
 
 To sign with a Developer ID and notarize instead, set these environment variables first:
 
 | Variable | Meaning |
 |----------|---------|
-| `APPLE_TEAM_ID` | Your Apple Developer team ID |
 | `NOTARY_KEYCHAIN_PROFILE` | A profile saved with `xcrun notarytool store-credentials` |
 | `DEVELOPER_ID` | Used to sign `glimpse-helper`, for example `Developer ID Application: Name (TEAMID)` |
+
+Then notarize the DMG with `scripts/notarize-dmg.sh out/make/dmg/universal/*.dmg`. CI does the same
+with an App Store Connect API key instead of a saved profile.
 
 The DMG maker depends on two native modules, `fs-xattr` and `macos-alias`, which build during
 install. Their install scripts are approved in `package.json` (`allowScripts`), so `npm ci` and
@@ -119,7 +126,7 @@ install. Their install scripts are approved in `package.json` (`allowScripts`), 
 
 | Event | What happens |
 |-------|--------------|
-| Push to any branch | Type check and tests, then a signed dmg and zip, attached to the run for 30 days as `Glimpse-<version>-<commit>` |
+| Push to any branch | Type check and tests, then a signed and notarized dmg and zip, attached to the run for 30 days as `Glimpse-<version>-<commit>` |
 | Push to `main` | All of the above, then the [latest release](https://github.com/yossi-eynav/glimpse/releases/latest) is replaced with this build |
 | Pull request from this repository | Type check, tests and the build |
 | Pull request from a fork | Type check and tests only; forks never get the secrets |
@@ -127,10 +134,19 @@ install. Their install scripts are approved in `package.json` (`allowScripts`), 
 A newer push to the same branch cancels the older run. A failed run never changes the latest
 release.
 
-**Setup (once)**: in GitHub, go to **Settings → Secrets and variables → Actions** and add two
-repository secrets, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, with the values from your
-`config/google.json`. If either is missing, the build fails and names it. The repository must
-be public for anyone to download the releases.
+**Setup (once)**: in GitHub, go to **Settings → Secrets and variables → Actions** and add these
+repository secrets. If any is missing, the build fails and names it.
+
+| Secret | Value |
+|--------|-------|
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From `config/google.json` |
+| `APTABASE_APP_KEY` | From `config/aptabase.json` |
+| `DEVELOPER_ID_P12_BASE64` | The Developer ID Application certificate and key, exported as `.p12`, in base64 |
+| `DEVELOPER_ID_P12_PASSWORD` | The password of that `.p12` |
+| `APPLE_API_KEY_P8` | Contents of an App Store Connect API key (`.p8`, Developer role) |
+| `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | That key's ID and issuer ID |
+
+The repository must be public for anyone to download the releases.
 
 ## Known limitations
 
