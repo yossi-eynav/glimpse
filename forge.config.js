@@ -17,7 +17,9 @@ export default {
     extraResource: ['build/glimpse-helper', 'config/google.json', 'config/aptabase.json'],
     ignore: [/^\/(src|tests|specs|native|scripts|\.specify|\.claude|build|config)(\/|$)/],
     ...(notarize && {
-      osxSign: {},
+      // By default a signing error is silently ignored and only shows up later as "not signed".
+      // Batching cuts hundreds of codesign calls, each needing Apple's timestamp server, to a few.
+      osxSign: { continueOnError: false, batchCodesignCalls: true },
       osxNotarize: notarize,
     }),
   },
