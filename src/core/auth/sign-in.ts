@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { CodeChallengeMethod } from 'google-auth-library';
+import { consoleLog } from '../log.ts';
 import type { GoogleClient } from './google-client.ts';
 import type { TokenStore } from './token-store.ts';
 
@@ -44,7 +45,9 @@ export async function signIn(deps: SignInDeps): Promise<{ status: 'signedIn'; em
 
 /** Saves tokens whenever google-auth-library refreshes them. Call once per client. */
 export function persistRefreshedTokens(google: GoogleClient, tokenStore: TokenStore): void {
-  google.oauth.on('tokens', (tokens) => void tokenStore.merge(tokens));
+  google.oauth.on('tokens', (tokens) => {
+    tokenStore.merge(tokens).catch((e: unknown) => consoleLog('warn', 'Could not save refreshed sign-in tokens', { error: (e as { code?: string }).code ?? 'unknown' }));
+  });
 }
 
 /**

@@ -23,6 +23,14 @@ for (const [name, make] of [
     assert.deepEqual(await fs.list(join(root, 'missing')), []);
   });
 
+  test(`${name}: overlapping writes to one file all succeed and the last one wins`, async () => {
+    const { fs, root } = await make();
+    const file = join(root, 'tokens.bin');
+    await Promise.all(Array.from({ length: 20 }, (_, i) => fs.writeAtomic(file, `v${i}`)));
+    assert.equal(text(await fs.read(file)), 'v19');
+    assert.equal(await fs.exists(`${file}.tmp`), false);
+  });
+
   test(`${name}: remove is recursive and tolerates missing paths`, async () => {
     const { fs, root } = await make();
     await fs.writeAtomic(join(root, 'd', 'x.jpg'), 'x');

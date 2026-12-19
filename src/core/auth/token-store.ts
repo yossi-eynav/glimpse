@@ -12,6 +12,7 @@ export class TokenStore {
   readonly #fs: FileSystem;
   readonly #path: string;
   readonly #box: SecretBox;
+  #queue: Promise<unknown> = Promise.resolve();
 
   constructor(opts: { fs: FileSystem; path: string; box: SecretBox }) {
     this.#fs = opts.fs;
@@ -19,7 +20,18 @@ export class TokenStore {
     this.#box = opts.box;
   }
 
-  async save(tokens: Credentials): Promise<void> {
+  /** One change at a time: merge() reads before it writes, and sign-in saves while a merge may be running. */
+  #serial(change: () => Promise<void>): Promise<void> {
+    const run = this.#queue.then(change, change);
+    this.#queue = run;
+    return run;
+  }
+
+  save(tokens: Credentials): Promise<void> {
+    return this.#serial(() => this.#write(tokens));
+  }
+
+  async #write(tokens: Credentials): Promise<void> {
     await this.#fs.writeAtomic(this.#path, this.#box.encrypt(JSON.stringify(tokens)));
   }
 
@@ -32,12 +44,14 @@ export class TokenStore {
   }
 
   /** Saves refreshed tokens, keeping the stored refresh_token when Google doesn't send a new one. */
-  async merge(tokens: Credentials): Promise<void> {
-    const current = await this.load();
-    await this.save({ ...current, ...tokens, refresh_token: tokens.refresh_token ?? current?.refresh_token });
+  merge(tokens: Credentials): Promise<void> {
+    return this.#serial(async () => {
+      const current = await this.load();
+      await this.#write({ ...current, ...tokens, refresh_token: tokens.refresh_token ?? current?.refresh_token });
+    });
   }
 
-  async clear(): Promise<void> {
-    await this.#fs.remove(this.#path);
+  clear(): Promise<void> {
+    return this.#serial(() => this.#fs.remove(this.#path));
   }
 }

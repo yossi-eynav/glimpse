@@ -2,7 +2,7 @@ import { cp, mkdir, readFile, readdir, rename, rm, stat, statfs, writeFile } fro
 import { dirname } from 'node:path';
 
 export type FileSystem = {
-  /** Writes `<path>.tmp` and renames it over `path`, creating parent folders. */
+  /** Writes `<path>.tmp` and renames it over `path`, creating parent folders. Writes to the same path run in order. */
   writeAtomic(path: string, data: Uint8Array | string): Promise<void>;
   read(path: string): Promise<Uint8Array>;
   /** Removes a file or folder recursively. Missing paths are not an error. */
@@ -16,10 +16,23 @@ export type FileSystem = {
 };
 
 export class NodeFileSystem implements FileSystem {
+  /** The last write to each path; overlapping writes would otherwise rename each other's .tmp away. */
+  readonly #writes = new Map<string, Promise<void>>();
+
   async writeAtomic(path: string, data: Uint8Array | string): Promise<void> {
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(`${path}.tmp`, data);
-    await rename(`${path}.tmp`, path);
+    const write = async () => {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(`${path}.tmp`, data);
+      await rename(`${path}.tmp`, path);
+    };
+    const previous = this.#writes.get(path) ?? Promise.resolve();
+    const current = previous.then(write, write);
+    this.#writes.set(path, current);
+    try {
+      await current;
+    } finally {
+      if (this.#writes.get(path) === current) this.#writes.delete(path);
+    }
   }
 
   async read(path: string): Promise<Uint8Array> {

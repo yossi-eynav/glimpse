@@ -1,7 +1,7 @@
 {
   "name": "glimpse",
   "productName": "Glimpse",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Rotate your macOS wallpaper through photos you choose from Google Photos.",
   "type": "module",
