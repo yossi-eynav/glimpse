@@ -4,7 +4,8 @@ A macOS menu bar app that rotates your desktop wallpaper through photos you choo
 Photos.
 
 - **Menu bar only**: there is no Dock icon. Every option is in the menu bar menu. When you are
-  signed out, the options are **Sign in with Google** and **Contact me 🚀**.
+  signed out, the options are **Sign in with Google**, **Contact me 🚀** and **About Glimpse**.
+- **About**: **About Glimpse** shows the version you have.
 - **Contact**: **Contact me 🚀** opens a new Gmail message to the developer in your browser, with
   the Glimpse and macOS versions filled in. You review it and send it from your own account.
 - **Choosing photos**: "Choose Google Photos images…" opens a selection window. **Add from Google

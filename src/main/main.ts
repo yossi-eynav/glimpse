@@ -57,6 +57,13 @@ function largestDisplaySize(): { width: number; height: number } {
 async function main(): Promise<void> {
   await app.whenReady();
   app.dock?.hide();
+  app.setAboutPanelOptions({
+    applicationName: 'Glimpse',
+    applicationVersion: app.getVersion(),
+    version: '', // hides the build number, which is the same as the version
+    copyright: '',
+    credits: 'Your Google Photos as your Mac wallpaper.\nglimpse-macos-app.dev',
+  });
   if (await offerMoveToApplications()) return;
 
   const appDir = app.getAppPath();
@@ -191,6 +198,10 @@ async function main(): Promise<void> {
       await signOut({ engine, google, tokenStore, photos });
     },
     contact: () => openExternal(contactLink({ appVersion: app.getVersion(), osVersion: process.getSystemVersion() })),
+    about: () => {
+      app.focus({ steal: true }); // a menu bar app isn't in front, so the panel would open behind other windows
+      app.showAboutPanel();
+    },
     downloadUpdate: () => openExternal(DOWNLOAD_URL),
     quit: () => app.quit(),
   };
