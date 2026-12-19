@@ -58,7 +58,7 @@ We do not sell, rent, or share your information, and we do not use it for advert
 
 Glimpse sends anonymous usage events so we can see which features are used and fix problems. They are processed for us by [Aptabase](https://aptabase.com), in its EU region. This is part of the app and cannot be turned off; if you do not want it, please do not use Glimpse.
 
-- **What is sent:** actions such as opening the app, signing in, adding photos (as a rough range, like "2-5"), changing the interval, or pausing; a short error type if sign-in fails; the app version, macOS version and language; and a random session ID that is not saved on your Mac.
+- **What is sent:** actions such as opening the app, signing in, how many photos you add and have selected (only the number), changing the interval, pausing, turning Glimpse off, changing "Start at login", clicking "Contact me", or quitting; a short error type if sign-in fails; the app version, macOS version and language; and a random session ID that is not saved on your Mac.
 - **Country:** Aptabase works out your country from your IP address. It does not store the IP address.
 - **What is never sent:** your email address, Google account details, photos, photo IDs or file names.
 - **Daily count:** Glimpse saves the date it last reported being used, on your Mac only, so each day is counted once.

@@ -19,7 +19,7 @@ export function registerIpc(deps: {
 
   ipcMain.handle(Channels.getDraft, () => session.view() ?? session.open());
   ipcMain.handle(Channels.pick, () => {
-    track('google_picker_opened');
+    void track('google_picker_opened');
     return session.pick();
   });
   ipcMain.handle(Channels.cancelPick, () => session.cancelPick());
@@ -42,8 +42,9 @@ export function registerIpc(deps: {
     if (typeof value !== 'number' || !UNITS.includes(unit as IntervalUnit)) return { ok: false, hint: 'Between 1 minute and 7 days' };
     const result = validateInterval(value, unit as IntervalUnit);
     if (!result.ok) return result;
+    const changed = result.minutes !== engine.getState().settings.intervalMinutes;
     await engine.setInterval(result.minutes);
-    track('interval_changed', { minutes: result.minutes, source: 'custom' });
+    if (changed) void track('interval_changed', { minutes: result.minutes, source: 'custom' });
     windows.close('custom-interval');
     return { ok: true };
   });

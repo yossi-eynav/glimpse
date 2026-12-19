@@ -1,7 +1,7 @@
 import { app, dialog, net, powerMonitor, safeStorage, screen, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { countBucket, createDailyActive, menuEvent, signInFailureReason } from '../core/analytics/usage.ts';
+import { countBucket, createDailyActive, menuEvent, sentWithin, signInFailureReason } from '../core/analytics/usage.ts';
 import { createGoogleClient } from '../core/auth/google-client.ts';
 import { persistRefreshedTokens, signIn } from '../core/auth/sign-in.ts';
 import { signOut } from '../core/auth/sign-out.ts';
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   const stored = await tokenStore.load();
   if (stored) google.oauth.setCredentials(stored);
 
-  track('app_started');
+  void track('app_started');
   const dailyActive = createDailyActive({ fs, path: join(dataDir, 'analytics.json'), clock: systemClock, track });
   void dailyActive.check().catch(() => {});
 
@@ -125,8 +125,9 @@ async function main(): Promise<void> {
       renderMenu();
     },
     onSelectionCommitted: ({ addedIds }) => {
-      if (addedIds.length > 0) track('photos_added', { count: countBucket(addedIds.length) });
-      track('selection_saved', { total: countBucket(engine.getState().selection.photos.length) });
+      if (addedIds.length > 0) void track('photos_added', { count: countBucket(addedIds.length), photos: addedIds.length });
+      const total = engine.getState().selection.photos.length;
+      void track('selection_saved', { total: countBucket(total), photos: total });
       return engine.selectionChanged({ addedIds });
     },
   });
@@ -145,14 +146,14 @@ async function main(): Promise<void> {
   let signingIn = false;
   const runSignIn = async (): Promise<boolean> => {
     signingIn = true;
-    track('sign_in_started');
+    void track('sign_in_started');
     try {
       const { email } = await signIn({ google, tokenStore, openExternal, startLoopback: () => startLoopbackServer({ timeoutMs: 5 * 60_000 }) });
       await engine.update((s) => (s.account = { status: 'signedIn', email }));
-      track('sign_in_succeeded');
+      void track('sign_in_succeeded');
       return true;
     } catch (e) {
-      track('sign_in_failed', { reason: signInFailureReason(e) });
+      void track('sign_in_failed', { reason: signInFailureReason(e) });
       void dialog.showMessageBox({ type: 'warning', message: 'Sign-in was not completed', detail: (e as Error).message });
       return false;
     } finally {
@@ -183,7 +184,7 @@ async function main(): Promise<void> {
     toggleLogin: async () => {
       loginItem.setEnabled(!engine.getState().settings.startAtLogin);
       await engine.update((s) => (s.settings.startAtLogin = loginItem.isEnabled()));
-      track('start_at_login_changed', { enabled: loginItem.isEnabled() });
+      void track('start_at_login_changed', { enabled: loginItem.isEnabled() });
     },
     signOut: async () => {
       windows.close('selection');
@@ -198,9 +199,16 @@ async function main(): Promise<void> {
     const interval = /^interval:(\d+)$/.exec(id);
     const handler = interval ? () => engine.setInterval(Number(interval[1])) : handlers[id];
     if (!handler) return consoleLog('warn', 'No handler for menu item', { id });
-    const usage = menuEvent(id);
-    if (usage) track(usage.event, usage.props);
-    void Promise.resolve(handler()).catch((e: unknown) => consoleLog('error', 'Menu action failed', { id, error: String(e) }));
+    // Clicking the interval that is already selected changes nothing, so it isn't counted.
+    const unchanged = interval && Number(interval[1]) === engine.getState().settings.intervalMinutes;
+    const usage = unchanged ? undefined : menuEvent(id);
+    const sent = usage && track(usage.event, usage.props);
+    // Quitting ends the process, so give its event a moment to go out first.
+    const run = async () => {
+      if (id === 'quit') await sentWithin(sent, 1_000);
+      await handler();
+    };
+    void run().catch((e: unknown) => consoleLog('error', 'Menu action failed', { id, error: String(e) }));
   };
 
   const updates = startAutoUpdate({ isBusy: () => signingIn || windows.anyOpen(), onChange: () => renderMenu() });
@@ -230,7 +238,7 @@ async function main(): Promise<void> {
     await desktop.start();
   } catch (e) {
     // Keep the tray running so sign-in and choosing photos still work.
-    track('helper_start_failed');
+    void track('helper_start_failed');
     dialog.showErrorBox('Glimpse could not start its wallpaper helper', (e as Error).message);
     return;
   }

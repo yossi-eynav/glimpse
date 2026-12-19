@@ -36,8 +36,8 @@ export function startAnalytics(): void {
   initialize(appKey).catch((e: unknown) => consoleLog('warn', 'Analytics failed to start', { error: String(e) }));
 }
 
-/** Fire and forget: never throws, never delays the caller. */
-export function track(event: string, props?: EventProps): void {
+/** Never throws or rejects. Safe to ignore the result; it resolves once the event was sent or failed. */
+export async function track(event: string, props?: EventProps): Promise<void> {
   if (!configured) return;
-  trackEvent(event, props).catch(() => {});
+  await trackEvent(event, props).catch(() => {});
 }

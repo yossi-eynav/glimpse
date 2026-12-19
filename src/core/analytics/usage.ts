@@ -6,7 +6,15 @@ import type { Clock } from '../rotation/clock.ts';
  * no email, no Google data, no photo IDs, no file names, no error messages.
  */
 export type EventProps = Record<string, string | number | boolean>;
-export type Track = (event: string, props?: EventProps) => void;
+/** Never rejects; resolves once the event was sent or failed. Most callers don't wait for it. */
+export type Track = (event: string, props?: EventProps) => Promise<void> | void;
+
+/** Waits for an event to go out, but never longer than `ms`, so being offline can't hold up quitting. */
+export async function sentWithin(sent: Promise<void> | void, ms: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([sent, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]).catch(() => {});
+  clearTimeout(timer);
+}
 
 /** A rough range instead of an exact count. */
 export function countBucket(n: number): string {
@@ -78,7 +86,7 @@ export function createDailyActive(deps: { fs: FileSystem; path: string; clock: C
     const today = localDay(deps.clock.now());
     if (today === lastDay) return;
     lastDay = today;
-    deps.track('daily_active');
+    void deps.track('daily_active');
     await deps.fs.writeAtomic(deps.path, JSON.stringify({ lastActiveDay: today }));
   }
 
