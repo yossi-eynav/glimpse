@@ -19,23 +19,23 @@
   },
   "dependencies": {
     "@aptabase/electron": "0.3.1",
-    "@emotion/react": "11.14.0",
-    "@emotion/styled": "11.14.1",
-    "@mui/icons-material": "9.5.0",
-    "@mui/material": "9.5.0",
-    "google-auth-library": "11.3.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "google-auth-library": "11.3.1"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",
     "@electron-forge/maker-dmg": "^8.0.1",
     "@electron-forge/maker-zip": "^8.0.1",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/icons-material": "9.5.0",
+    "@mui/material": "9.5.0",
     "@types/node": "^24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "electron": "45.0.0",
     "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "^7.0.2"
   },
   "allowScripts": {
