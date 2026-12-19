@@ -54,6 +54,29 @@ test('while paused by the user, a manual wallpaper and a due tick change nothing
   assert.equal(engine.getState().rotation.mode, 'running');
 });
 
+test('pausing, and Next photo while paused, tell the helper to leave the user\'s wallpaper alone', async () => {
+  const { engine, desktop } = await makeEngine(signedInState(['a', 'b']));
+  await engine.start();
+  assert.equal(desktop.held, 0);
+  await engine.pause();
+  assert.equal(desktop.held, 1);
+  await engine.next();
+  assert.equal(desktop.held, 2);
+  desktop.current = ['/Users/me/Pictures/cat.jpg'];
+  await engine.displaysChanged();
+  assert.deepEqual(desktop.current, ['/Users/me/Pictures/cat.jpg']);
+});
+
+test('pausing works even when the helper is unavailable', async () => {
+  const { engine, desktop } = await makeEngine(signedInState(['a', 'b']));
+  await engine.start();
+  desktop.hold = async () => {
+    throw new Error('helper unavailable');
+  };
+  await engine.pause();
+  assert.equal(engine.getState().rotation.mode, 'paused');
+});
+
 test('a legacy auto-paused state shows a photo at launch and schedules the next change (FR-006)', async () => {
   const fs = new MemoryFileSystem();
   const saved = signedInState(['a', 'b']);

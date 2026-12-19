@@ -1,10 +1,10 @@
-// Copies renderer HTML/CSS and the CommonJS preload scripts into dist/.
+// Copies renderer HTML, CSS and images, and the CommonJS preload scripts into dist/.
 // Sandboxed preloads must be CommonJS, so they are plain .cjs files rather than TypeScript.
 import { cp, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const copies = [
-  { src: 'src/renderer', out: 'dist/renderer', match: /\.(html|css)$/ },
+  { src: 'src/renderer', out: 'dist/renderer', match: /\.(html|css|png)$/ },
   { src: 'src/preload', out: 'dist/preload', match: /\.cjs$/ },
 ];
 

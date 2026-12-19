@@ -7,6 +7,7 @@ export type HelperRequest =
   | { id: number; cmd: 'show'; path: string }
   | { id: number; cmd: 'get' }
   | { id: number; cmd: 'clear' }
+  | { id: number; cmd: 'hold' }
   | { id: number; cmd: 'restore'; paths: (string | null)[] };
 
 export type HelperMessage =
@@ -14,7 +15,6 @@ export type HelperMessage =
   | { type: 'response'; id: number; ok: false; error: string }
   | { type: 'event'; event: 'ready'; version: number }
   | { type: 'event'; event: 'applied'; reason: 'space' | 'screens'; path: string }
-  | { type: 'event'; event: 'externalChange'; paths: string[] }
   | { type: 'invalid'; reason: string };
 
 export function encodeRequest(req: HelperRequest): string {
@@ -43,8 +43,6 @@ export function parseLine(line: string): HelperMessage {
         return (m.reason === 'space' || m.reason === 'screens') && typeof m.path === 'string'
           ? { type: 'event', event: 'applied', reason: m.reason, path: m.path }
           : invalid('bad applied');
-      case 'externalChange':
-        return isStringArray(m.paths) ? { type: 'event', event: 'externalChange', paths: m.paths } : invalid('bad externalChange');
       default:
         return invalid('unknown event');
     }

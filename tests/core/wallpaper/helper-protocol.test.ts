@@ -6,6 +6,7 @@ test('encodeRequest writes one JSON object per line', () => {
   assert.equal(encodeRequest({ id: 1, cmd: 'show', path: '/p/a.jpg' }), '{"id":1,"cmd":"show","path":"/p/a.jpg"}\n');
   assert.equal(encodeRequest({ id: 2, cmd: 'get' }), '{"id":2,"cmd":"get"}\n');
   assert.equal(encodeRequest({ id: 3, cmd: 'clear' }), '{"id":3,"cmd":"clear"}\n');
+  assert.equal(encodeRequest({ id: 4, cmd: 'hold' }), '{"id":4,"cmd":"hold"}\n');
 });
 
 test('parses responses', () => {
@@ -17,7 +18,6 @@ test('parses responses', () => {
 test('parses events', () => {
   assert.deepEqual(parseLine('{"event":"ready","version":1}'), { type: 'event', event: 'ready', version: 1 });
   assert.deepEqual(parseLine('{"event":"applied","reason":"space","path":"/p/a.jpg"}'), { type: 'event', event: 'applied', reason: 'space', path: '/p/a.jpg' });
-  assert.deepEqual(parseLine('{"event":"externalChange","paths":["/x.heic"]}'), { type: 'event', event: 'externalChange', paths: ['/x.heic'] });
 });
 
 test('rejects malformed lines', () => {
@@ -31,7 +31,6 @@ test('rejects malformed lines', () => {
     '{"event":"nope"}',
     '{"event":"ready","version":"1"}',
     '{"event":"applied","reason":"other","path":"/a"}',
-    '{"event":"externalChange","paths":"x"}',
     `{"id":1,"ok":true,"error":"${'x'.repeat(70_000)}"}`,
   ]) {
     assert.equal(parseLine(line).type, 'invalid', line.slice(0, 60));

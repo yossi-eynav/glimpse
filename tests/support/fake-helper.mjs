@@ -7,7 +7,6 @@ const env = process.env;
 const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
 let current = null;
 let restoreTargets = null;
-let emittedExternal = false;
 
 send({ event: 'ready', version: Number(env.FAKE_HELPER_VERSION ?? 1) });
 
@@ -22,10 +21,6 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     current = req.path;
     restoreTargets = null;
     send({ id: req.id, ok: true });
-    if (env.FAKE_HELPER_EMIT_EXTERNAL === '1' && !emittedExternal) {
-      emittedExternal = true;
-      setTimeout(() => send({ event: 'externalChange', paths: ['/Users/x/Pictures/cat.jpg'] }), 50);
-    }
   } else if (req.cmd === 'restore') {
     current = null;
     restoreTargets = req.paths;
@@ -34,6 +29,8 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     send({ id: req.id, ok: true, paths: [current ?? restoreTargets?.[0] ?? '/System/Library/CoreServices/DefaultDesktop.heic'] });
   } else if (req.cmd === 'clear') {
     current = null;
+    send({ id: req.id, ok: true });
+  } else if (req.cmd === 'hold') {
     send({ id: req.id, ok: true });
   }
 });

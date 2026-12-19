@@ -4,9 +4,10 @@ A macOS menu bar app that rotates your desktop wallpaper through photos you choo
 Photos.
 
 - **Menu bar only**: there is no Dock icon. Every option is in the menu bar menu. When you are
-  signed out, the options are **Sign in with Google**, **Contact me 🚀** and **About Glimpse**.
-- **About**: **About Glimpse** shows the version you have.
-- **Contact**: **Contact me 🚀** opens a new Gmail message to the developer in your browser, with
+  signed out, the options are **Sign in with Google**, **About Glimpse** and **Quit**.
+- **About**: **About Glimpse** shows the version you have, lets you turn anonymous usage statistics
+  off, and links to the website and privacy policy.
+- **Contact**: **Contact me 🚀** in About Glimpse opens a new Gmail message to the developer in your browser, with
   the Glimpse and macOS versions filled in. You review it and send it from your own account.
 - **Choosing photos**: "Choose Google Photos images…" opens a selection window. **Add from Google
   Photos…** opens Google's picker in your browser, and the photos you pick are saved on your Mac,
@@ -80,13 +81,22 @@ states live in `src/renderer/selection/view-model.ts`, which is unit-tested; the
 checked by a render test that uses `react-dom/server`.
 
 `native/helper/` holds `glimpse-helper`, the small Swift wallpaper helper. The app runs it as a
-child process and talks to it over a pipe. It sets the wallpaper, re-applies it on Space
-changes, and reports manual changes. See
-[`contracts/wallpaper-helper.md`](specs/001-photos-wallpaper-rotation/contracts/wallpaper-helper.md).
+child process and talks to it over a pipe. It sets the wallpaper and re-applies it on Space
+changes. See
+[`contracts/wallpaper-helper.md`](specs/001-photos-wallpaper-rotation/contracts/wallpaper-helper.md)
+and [what changed since](specs/010-no-external-change-detection/contracts/wallpaper-helper.md).
 
 Tests never change your real wallpaper: they drive a fake helper (`tests/support/fake-helper.mjs`).
 
+## Mac App Store build
+
+`scripts/build-mas.sh <profile.provisionprofile>` builds the signed package for Transporter. It runs
+in the App Sandbox (`config/mas.entitlements`) and has no updater, because the App Store updates it.
+`scripts/build-mas.sh local` builds a sandboxed copy that runs on this Mac, with its own app ID.
+
 ## Usage analytics
+
+Events are on by default, and users can turn them off in About Glimpse (`settings.shareAnalytics`).
 
 Anonymous usage events go to [Aptabase](https://aptabase.com) (EU region). The app key is
 `appKey` in `config/aptabase.json` (git-ignored; copy `config/aptabase.example.json`). Until it is

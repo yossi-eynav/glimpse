@@ -124,12 +124,14 @@ test('gives up after maxRestarts crashes within the window', async () => {
   await assert.rejects(desktop.get(), HelperUnavailable);
 });
 
-test('externalChange events are logged and change nothing', async () => {
-  const { desktop, logged } = await make({ FAKE_HELPER_EMIT_EXTERNAL: '1' });
+test('after hold, a restarted helper does not show the photo again', async () => {
+  const { desktop, requests } = await make({ FAKE_HELPER_CRASH_ON: 'get' });
   await desktop.start();
   await desktop.set('/p/a.jpg');
-  await waitFor(() => logged.some((l) => l.level === 'info' && l.message.includes('changed outside Glimpse')));
-  assert.ok(!logged.some((l) => l.level === 'warn' && l.message === 'glimpse-helper sent an invalid line'));
+  await desktop.hold();
+  await assert.rejects(desktop.get());
+  await desktop.hold(); // answered by the restarted helper
+  assert.deepEqual((await requests()).map((r) => r.cmd), ['show', 'hold', 'get', 'hold']);
   await desktop.stop();
 });
 

@@ -87,6 +87,15 @@ export function createRotationEngine(deps: {
     }
   };
 
+  /** Paused: a wallpaper the user picks stays, also after switching Spaces. Never stops the pause itself. */
+  const hold = async () => {
+    try {
+      await deps.desktop.hold?.();
+    } catch (e) {
+      log('warn', 'Could not tell the wallpaper helper about the pause', { error: String(e) });
+    }
+  };
+
   const isPending = (id: string) => state.selection.photos.some((p) => p.id === id && p.status === 'pending');
 
   /** Turned off, nothing may change the wallpaper (feature 004, FR-011). */
@@ -147,6 +156,7 @@ export function createRotationEngine(deps: {
         if (state.rotation.mode !== 'running') return;
         state.rotation.mode = 'paused';
         schedule();
+        await hold();
       }),
 
     resume: () =>
@@ -166,6 +176,7 @@ export function createRotationEngine(deps: {
         if (state.rotation.mode === 'blockedNoPhotos') return;
         state.rotation.mode = mode;
         schedule();
+        if (mode === 'paused') await hold();
       }),
 
     stop: () =>
@@ -252,7 +263,7 @@ export function createRotationEngine(deps: {
 
     displaysChanged: () =>
       serial(async () => {
-        if (isOff()) return;
+        if (isOff() || state.rotation.mode === 'paused') return;
         if (state.rotation.currentPhotoId) await applyPhoto(deps.desktop, deps.photos.photosDir, state.rotation.currentPhotoId);
       }),
   };

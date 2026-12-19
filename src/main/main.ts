@@ -18,7 +18,7 @@ import { loadState, saveState } from '../core/persistence/state-file.ts';
 import { createPickerClient } from '../core/picker/picker-client.ts';
 import { systemClock } from '../core/rotation/clock.ts';
 import { createRotationEngine } from '../core/rotation/engine.ts';
-import { startAnalytics, track } from './analytics.ts';
+import { setAnalyticsEnabled, startAnalytics, track } from './analytics.ts';
 import { DOWNLOAD_URL, offerMoveToApplications, startAutoUpdate } from './auto-update.ts';
 import { registerIpc } from './ipc.ts';
 import { createLoginItem } from './platform/login-item.ts';
@@ -57,13 +57,6 @@ function largestDisplaySize(): { width: number; height: number } {
 async function main(): Promise<void> {
   await app.whenReady();
   app.dock?.hide();
-  app.setAboutPanelOptions({
-    applicationName: 'Glimpse',
-    applicationVersion: app.getVersion(),
-    version: '', // hides the build number, which is the same as the version
-    copyright: '',
-    credits: 'Your Google Photos as your Mac wallpaper.\nglimpse-macos-app.dev',
-  });
   if (await offerMoveToApplications()) return;
 
   const appDir = app.getAppPath();
@@ -81,11 +74,14 @@ async function main(): Promise<void> {
   const stored = await tokenStore.load();
   if (stored) google.oauth.setCredentials(stored);
 
+  const state = await loadState(fs, dataDir);
+  setAnalyticsEnabled(state.settings.shareAnalytics);
   void track('app_started');
   const dailyActive = createDailyActive({ fs, path: join(dataDir, 'analytics.json'), clock: systemClock, track });
-  void dailyActive.check().catch(() => {});
-
-  const state = await loadState(fs, dataDir);
+  const checkDailyActive = () => {
+    if (state.settings.shareAnalytics) void dailyActive.check().catch(() => {});
+  };
+  checkDailyActive();
   if (!stored && state.account.status !== 'signedOut') state.account = { status: 'needsReauth', email: state.account.email };
 
   // Our own wallpaper helper (contracts/wallpaper-helper.md); it also re-applies the photo on Space changes.
@@ -148,7 +144,27 @@ async function main(): Promise<void> {
     isKnownId: (id) =>
       Boolean(session.view()?.photos.some((p) => p.id === id) || engine.getState().selection.photos.some((p) => p.id === id)),
   });
-  registerIpc({ session, engine, windows, track });
+  registerIpc({
+    session,
+    engine,
+    windows,
+    track,
+    about: {
+      version: app.getVersion(),
+      openExternal,
+      links: {
+        contact: () => contactLink({ appVersion: app.getVersion(), osVersion: process.getSystemVersion() }),
+        website: () => 'https://glimpse-macos-app.dev',
+        privacy: () => 'https://glimpse-macos-app.dev/privacy',
+      },
+      setShareAnalytics: async (enabled) => {
+        if (!enabled) setAnalyticsEnabled(false); // stop at once, even if saving fails
+        await engine.update((s) => (s.settings.shareAnalytics = enabled));
+        setAnalyticsEnabled(enabled);
+        checkDailyActive();
+      },
+    },
+  });
 
   let signingIn = false;
   const runSignIn = async (): Promise<boolean> => {
@@ -197,10 +213,9 @@ async function main(): Promise<void> {
       windows.close('selection');
       await signOut({ engine, google, tokenStore, photos });
     },
-    contact: () => openExternal(contactLink({ appVersion: app.getVersion(), osVersion: process.getSystemVersion() })),
     about: () => {
-      app.focus({ steal: true }); // a menu bar app isn't in front, so the panel would open behind other windows
-      app.showAboutPanel();
+      app.focus({ steal: true }); // a menu bar app isn't in front, so the window could open behind others
+      windows.show('about');
     },
     downloadUpdate: () => openExternal(DOWNLOAD_URL),
     quit: () => app.quit(),
@@ -238,7 +253,7 @@ async function main(): Promise<void> {
   };
   const tickAndRetry = async () => {
     retryIfOnline();
-    void dailyActive.check().catch(() => {});
+    checkDailyActive();
     await engine.tick();
   };
 

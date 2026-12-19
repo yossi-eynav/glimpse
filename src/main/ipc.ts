@@ -3,7 +3,7 @@ import type { RotationEngine } from '../core/rotation/engine.ts';
 import { validateInterval } from '../core/rotation/custom-interval.ts';
 import type { Track } from '../core/analytics/usage.ts';
 import type { createSelectionSession } from '../core/library/selection-session.ts';
-import { Channels, type IntervalUnit } from '../shared/ipc-types.ts';
+import { Channels, type AboutInfo, type AboutLink, type IntervalUnit } from '../shared/ipc-types.ts';
 import type { Windows } from './windows.ts';
 
 const UNITS: IntervalUnit[] = ['minutes', 'hours', 'days'];
@@ -14,8 +14,9 @@ export function registerIpc(deps: {
   engine: RotationEngine;
   windows: Windows;
   track?: Track;
+  about: { version: string; setShareAnalytics(enabled: boolean): Promise<void>; links: Record<AboutLink, () => string>; openExternal(url: string): Promise<void> };
 }): void {
-  const { session, engine, windows, track = () => {} } = deps;
+  const { session, engine, windows, about, track = () => {} } = deps;
 
   ipcMain.handle(Channels.getDraft, () => session.view() ?? session.open());
   ipcMain.handle(Channels.pick, () => {
@@ -49,4 +50,18 @@ export function registerIpc(deps: {
     return { ok: true };
   });
   ipcMain.handle(Channels.intervalCancel, () => windows.close('custom-interval'));
+
+  const aboutInfo = (): AboutInfo => ({ version: about.version, shareAnalytics: engine.getState().settings.shareAnalytics });
+  ipcMain.handle(Channels.aboutGet, aboutInfo);
+  ipcMain.handle(Channels.aboutSetShareAnalytics, async (_e, enabled: unknown) => {
+    if (typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
+    await about.setShareAnalytics(enabled);
+    return aboutInfo();
+  });
+  // Only these fixed pages can be opened, never a URL from the renderer.
+  ipcMain.handle(Channels.aboutOpenLink, async (_e, link: unknown) => {
+    if (typeof link !== 'string' || !Object.hasOwn(about.links, link)) throw new TypeError('unknown link');
+    if (link === 'contact') void track('contact_clicked');
+    await about.openExternal(about.links[link as AboutLink]());
+  });
 }

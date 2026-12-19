@@ -21,6 +21,13 @@ function readAppKey(): string {
 }
 
 let configured = false;
+/** Off until the saved setting is known, so nothing is sent before we know the user's choice. */
+let enabled = false;
+
+/** The user's choice in About Glimpse. While off, no event is sent or kept for later. */
+export function setAnalyticsEnabled(value: boolean): void {
+  enabled = value;
+}
 
 /**
  * Must run before app 'ready' and before registerSchemes(): Aptabase registers its own privileged
@@ -38,6 +45,6 @@ export function startAnalytics(): void {
 
 /** Never throws or rejects. Safe to ignore the result; it resolves once the event was sent or failed. */
 export async function track(event: string, props?: EventProps): Promise<void> {
-  if (!configured) return;
+  if (!configured || !enabled) return;
   await trackEvent(event, props).catch(() => {});
 }

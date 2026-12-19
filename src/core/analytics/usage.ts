@@ -27,7 +27,7 @@ export function countBucket(n: number): string {
   return '200+';
 }
 
-/** The event for a tray menu click, or undefined for items tracked elsewhere (sign-in, start at login) or unknown ids. */
+/** The event for a tray menu click, or undefined for items tracked elsewhere (sign-in, start at login, contact) or unknown ids. */
 export function menuEvent(id: string): { event: string; props?: EventProps } | undefined {
   const interval = /^interval:(\d+)$/.exec(id);
   if (interval) return { event: 'interval_changed', props: { minutes: Number(interval[1]), source: 'menu' } };
@@ -41,7 +41,6 @@ export function menuEvent(id: string): { event: string; props?: EventProps } | u
     turnOff: 'turned_off',
     turnOn: 'turned_on',
     signOut: 'signed_out',
-    contact: 'contact_clicked',
     quit: 'quit_clicked',
   };
   const event = events[id];

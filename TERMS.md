@@ -43,12 +43,12 @@ to misuse Google's services.
 
 ## Updates
 
-Glimpse updates itself automatically. It checks for a new version when it starts and every few hours, installs it, and restarts. This cannot be turned off.
+The version of Glimpse from our website updates itself automatically. It checks for a new version when it starts and every few hours, installs it, and restarts. This cannot be turned off. If you got Glimpse from the Mac App Store, the App Store updates it.
 
 ## Privacy
 
 Our [Privacy Policy](PRIVACY.md) explains what Glimpse accesses and how it handles your
-information. In short, your photos stay on your Mac, and Glimpse sends only anonymous usage events.
+information. In short, your photos stay on your Mac, and Glimpse sends only anonymous usage events, which you can turn off.
 
 ## No warranty
 

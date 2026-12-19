@@ -15,7 +15,8 @@ export function startAutoUpdate(deps: { isBusy(): boolean; onChange(): void }): 
     source: { check: () => autoUpdater.checkForUpdates(), install: () => autoUpdater.quitAndInstall() },
     ...deps,
   });
-  if (!app.isPackaged) return updater;
+  // The App Store updates its own version, and doesn't allow apps to update themselves.
+  if (!app.isPackaged || process.mas) return updater;
 
   autoUpdater.on('update-available', updater.onAvailable);
   autoUpdater.on('update-not-available', updater.onNotAvailable);
@@ -38,7 +39,7 @@ export function startAutoUpdate(deps: { isBusy(): boolean; onChange(): void }): 
  * offer to move it. Returns true if the app is moving, which restarts it.
  */
 export async function offerMoveToApplications(): Promise<boolean> {
-  if (!app.isPackaged || app.isInApplicationsFolder()) return false;
+  if (!app.isPackaged || process.mas || app.isInApplicationsFolder()) return false;
   const { response } = await dialog.showMessageBox({
     type: 'question',
     message: 'Move Glimpse to your Applications folder?',

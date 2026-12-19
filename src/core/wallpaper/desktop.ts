@@ -7,6 +7,8 @@ export type Desktop = {
   get(): Promise<string[]>;
   /** Stop re-applying the current photo (glimpse-helper re-applies it on Space changes). */
   clear?(): Promise<void>;
+  /** While paused: keep re-applying, but leave screens alone that show a wallpaper the user chose. Ends with the next set(). */
+  hold?(): Promise<void>;
   /**
    * Puts each display's original wallpaper back where it still shows one of the app's photos,
    * and keeps doing so on Space changes. Resolves to the number of displays changed (feature 004).
@@ -46,6 +48,12 @@ export class FakeDesktop implements Desktop {
 
   async clear(): Promise<void> {
     this.cleared++;
+  }
+
+  held = 0;
+
+  async hold(): Promise<void> {
+    this.held++;
   }
 
   readonly restoreCalls: (string | null)[][] = [];

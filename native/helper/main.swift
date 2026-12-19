@@ -5,7 +5,6 @@
 import AppKit
 
 private let protocolVersion = 1
-private let selfChangeWindow: TimeInterval = 3
 
 private func log(_ message: String) {
     FileHandle.standardError.write(Data("glimpse-helper: \(message)\n".utf8))
@@ -27,17 +26,13 @@ enum PWHelper {
 @MainActor
 final class Helper {
     private let photosDir: String
-    private let storeURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/com.apple.wallpaper/Store/Index.plist")
 
     /// The photo to keep on every screen and Space, or nil after `clear`.
     private var current: URL?
-    /// Set after the user changed the wallpaper outside the app; cleared by the next `show`.
-    private var latched = false
+    /// After `hold` (rotation paused): screens showing anything but our photos are left alone. Cleared by the next `show`.
+    private var held = false
     /// After `restore`: each display's original, re-applied to Spaces still showing our photos.
     private var restoreTargets: [String?]?
-    private var lastSelfSet = Date.distantPast
-    private var storeSource: DispatchSourceFileSystemObject?
 
     private let options: [NSWorkspace.DesktopImageOptionKey: Any] = [
         .imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue, // fill, keep proportions (FR-015)
@@ -59,7 +54,6 @@ final class Helper {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [self] _ in MainActor.assumeIsolated { reapply(reason: "screens") } }
 
-        watchStore(attempt: 0)
         send(["event": "ready", "version": protocolVersion])
 
         // End of input means the app quit.
@@ -112,7 +106,7 @@ final class Helper {
             do {
                 try apply(url, onlyIfDifferent: false)
                 current = url
-                latched = false
+                held = false
                 restoreTargets = nil
                 send(["id": id, "ok": true])
             } catch {
@@ -127,9 +121,12 @@ final class Helper {
             }
             let targets = raw.map { $0 as? String }
             current = nil
-            latched = false
+            held = false
             restoreTargets = targets
             send(["id": id, "ok": true, "restored": restoreOurScreens(to: targets)])
+        case "hold":
+            held = true
+            send(["id": id, "ok": true])
         case "clear":
             current = nil
             send(["id": id, "ok": true])
@@ -148,13 +145,16 @@ final class Helper {
         path.hasPrefix(photosDir + "/")
     }
 
-    /// Sets `url` on every screen (or only those not showing it). Returns how many changed.
+    /// Sets `url` on every screen (or only those not showing it, respecting `held`). Returns how many changed.
     @discardableResult
     private func apply(_ url: URL, onlyIfDifferent: Bool) throws -> Int {
         var changed = 0
         for screen in NSScreen.screens {
-            if onlyIfDifferent, NSWorkspace.shared.desktopImageURL(for: screen)?.standardizedFileURL == url { continue }
-            lastSelfSet = Date()
+            if onlyIfDifferent {
+                let shown = NSWorkspace.shared.desktopImageURL(for: screen)?.standardizedFileURL
+                if shown == url { continue }
+                if held, !isOurPhoto(shown?.path ?? "") { continue }
+            }
             try NSWorkspace.shared.setDesktopImageURL(url, for: screen, options: options)
             changed += 1
         }
@@ -179,7 +179,6 @@ final class Helper {
                 }
             }
             do {
-                lastSelfSet = Date()
                 try NSWorkspace.shared.setDesktopImageURL(target, for: screen, options: [:])
                 restored += 1
             } catch {
@@ -194,7 +193,7 @@ final class Helper {
             restoreOurScreens(to: targets)
             return
         }
-        guard let url = current, !latched else { return }
+        guard let url = current else { return }
         do {
             if try apply(url, onlyIfDifferent: true) > 0 {
                 send(["event": "applied", "reason": reason, "path": url.path])
@@ -202,43 +201,5 @@ final class Helper {
         } catch {
             log("re-apply failed: \(error.localizedDescription)")
         }
-    }
-
-    // MARK: - External change detection (contract rules 3–4)
-
-    /// Watches the macOS 14+ wallpaper store as a "something changed" signal. Its format is
-    /// undocumented, so it is never parsed.
-    private func watchStore(attempt: Int) {
-        let fd = open(storeURL.path, O_EVTONLY)
-        guard fd >= 0 else {
-            if attempt == 0 { log("wallpaper store not found; manual changes are checked only before scheduled changes") }
-            if attempt < 10 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { MainActor.assumeIsolated { self.watchStore(attempt: attempt + 1) } }
-            }
-            return
-        }
-        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
-        source.setEventHandler { [self] in
-            MainActor.assumeIsolated {
-                let replaced = !source.data.isDisjoint(with: [.rename, .delete])
-                storeChanged()
-                if replaced {
-                    // macOS replaces the file atomically; watch the new one.
-                    source.cancel()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { MainActor.assumeIsolated { self.watchStore(attempt: 1) } }
-                }
-            }
-        }
-        source.setCancelHandler { close(fd) }
-        source.resume()
-        storeSource = source
-    }
-
-    private func storeChanged() {
-        guard current != nil, !latched, Date().timeIntervalSince(lastSelfSet) >= selfChangeWindow else { return }
-        let paths = currentPaths()
-        guard paths.contains(where: { !isOurPhoto($0) }) else { return }
-        latched = true
-        send(["event": "externalChange", "paths": paths])
     }
 }

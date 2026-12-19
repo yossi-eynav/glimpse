@@ -1,10 +1,11 @@
 import { BrowserWindow, nativeTheme } from 'electron';
 
-type Kind = 'selection' | 'custom-interval';
+type Kind = 'selection' | 'custom-interval' | 'about';
 
 const SIZES: Record<Kind, Electron.BrowserWindowConstructorOptions> = {
   selection: { width: 720, height: 560, minWidth: 560, minHeight: 420, title: 'Choose Google Photos images', titleBarStyle: 'hiddenInset' },
   'custom-interval': { width: 360, height: 190, resizable: false, minimizable: false, title: 'Custom interval' },
+  about: { width: 340, height: 356, resizable: false, minimizable: false, maximizable: false, title: 'About Glimpse' },
 };
 
 /** At most one window of each kind; reopening focuses the existing one. */

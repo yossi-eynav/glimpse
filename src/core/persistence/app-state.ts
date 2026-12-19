@@ -26,6 +26,8 @@ export type RotationSettings = {
   /** Integer, 1 ≤ value ≤ 10080 (7 days). */
   intervalMinutes: number;
   startAtLogin: boolean;
+  /** Anonymous usage events are on unless the user turns them off in About Glimpse. */
+  shareAnalytics: boolean;
 };
 
 export type RotationMode = 'stopped' | 'running' | 'paused' | 'blockedNoPhotos';
@@ -59,7 +61,7 @@ export function defaultState(): AppState {
   return {
     account: { status: 'signedOut', email: null },
     selection: { photos: [], skippedNonPhotoCount: 0 },
-    settings: { intervalMinutes: 30, startAtLogin: false },
+    settings: { intervalMinutes: 30, startAtLogin: false, shareAnalytics: true },
     rotation: { mode: 'stopped', currentPhotoId: null, nextChangeAt: null },
     power: 'on',
     original: null,

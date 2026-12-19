@@ -18,6 +18,9 @@ export type IntervalUnit = 'minutes' | 'hours' | 'days';
 
 export type IntervalSubmitResult = { ok: true } | { ok: false; hint: string };
 
+export type AboutInfo = { version: string; shareAnalytics: boolean };
+export type AboutLink = 'contact' | 'website' | 'privacy';
+
 export const Channels = {
   getDraft: 'selection:getDraft',
   pick: 'selection:pick',
@@ -30,4 +33,7 @@ export const Channels = {
   intervalGetCurrent: 'interval:getCurrent',
   intervalSubmit: 'interval:submit',
   intervalCancel: 'interval:cancel',
+  aboutGet: 'about:get',
+  aboutSetShareAnalytics: 'about:setShareAnalytics',
+  aboutOpenLink: 'about:openLink',
 } as const;

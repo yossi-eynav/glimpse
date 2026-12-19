@@ -15,6 +15,7 @@ export async function loadState(fs: FileSystem, dir: string): Promise<AppState> 
       settings: {
         intervalMinutes: parsed.settings?.intervalMinutes ?? d.settings.intervalMinutes,
         startAtLogin: parsed.settings?.startAtLogin ?? d.settings.startAtLogin,
+        shareAnalytics: parsed.settings?.shareAnalytics ?? d.settings.shareAnalytics,
       },
       // Known keys only, so a shownThisRound saved by feature 001 is dropped.
       rotation: {

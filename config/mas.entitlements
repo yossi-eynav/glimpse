@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <!-- Google Photos, sign-in and usage statistics -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- Receives the reply from Google sign-in on 127.0.0.1 (src/main/platform/loopback-server.ts) -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+  </dict>
+</plist>

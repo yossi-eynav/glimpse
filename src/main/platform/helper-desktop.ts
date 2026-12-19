@@ -22,7 +22,7 @@ export class HelperIncompatible extends Error {
   override name = 'HelperIncompatible';
 }
 
-type Command = { cmd: 'show'; path: string } | { cmd: 'get' } | { cmd: 'clear' } | { cmd: 'restore'; paths: (string | null)[] };
+type Command = { cmd: 'show'; path: string } | { cmd: 'get' } | { cmd: 'clear' } | { cmd: 'hold' } | { cmd: 'restore'; paths: (string | null)[] };
 type Reply = { paths?: string[]; restored?: number };
 type Pending = {
   request: HelperRequest;
@@ -127,7 +127,6 @@ export function createHelperDesktop(opts: {
           opts.log('warn', 'glimpse-helper sent an invalid line', { reason: msg.reason });
         } else if (msg.type === 'event') {
           if (msg.event === 'ready') onReady(msg.version, isRestart);
-          else if (msg.event === 'externalChange') opts.log('info', 'The wallpaper was changed outside Glimpse; it stays until the next change', { paths: msg.paths });
           else opts.log('info', 'glimpse-helper re-applied the wallpaper', { reason: msg.reason });
         } else {
           const p = pending.get(msg.id);
@@ -236,6 +235,11 @@ export function createHelperDesktop(opts: {
     async clear() {
       lastWallpaperCommand = null;
       await request({ cmd: 'clear' });
+    },
+
+    async hold() {
+      lastWallpaperCommand = null; // a restarted helper must not show the photo over the user's choice
+      await request({ cmd: 'hold' });
     },
 
     async restore(paths) {

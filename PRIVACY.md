@@ -8,7 +8,7 @@
 ## Summary
 
 Glimpse shows photos you pick from Google Photos as your Mac's wallpaper.
-Your photos and Google account details stay on your Mac, and we never see them. Glimpse talks to Google, to sign you in and fetch the photos you picked, sends anonymous usage events to our analytics provider, Aptabase, and checks GitHub for updates.
+Your photos and Google account details stay on your Mac, and we never see them. Glimpse talks to Google, to sign you in and fetch the photos you picked, sends anonymous usage events to our analytics provider, Aptabase, unless you turn them off, and, if you got it from our website, checks GitHub for updates.
 
 ## What Glimpse accesses
 
@@ -50,13 +50,13 @@ Glimpse does not write log files. Messages it prints while running hide your tok
 ## Who it's shared with
 
 Glimpse sends your Google sign-in information **only to Google**, to sign you in and to download the photos you
-picked. Signing in and picking photos happen on Google's own pages, in your web browser. Glimpse contacts two other services: Aptabase, which receives anonymous usage events, and GitHub, where it checks for and downloads new versions of itself. Like any website, GitHub sees your IP address when that happens. Neither receives your Google data.
+picked. Signing in and picking photos happen on Google's own pages, in your web browser. Glimpse contacts two other services: Aptabase, which receives anonymous usage events unless you turn them off, and GitHub, where the version from our website checks for and downloads new versions of itself. Like any website, GitHub sees your IP address when that happens. The Mac App Store version is updated by the App Store and does not contact GitHub. Neither service receives your Google data.
 
 We do not sell, rent, or share your information, and we do not use it for advertising. Glimpse has no ads and does not track you across apps or websites.
 
 ## Anonymous usage data
 
-Glimpse sends anonymous usage events so we can see which features are used and fix problems. They are processed for us by [Aptabase](https://aptabase.com), in its EU region. This is part of the app and cannot be turned off; if you do not want it, please do not use Glimpse.
+Glimpse sends anonymous usage events so we can see which features are used and fix problems. They are processed for us by [Aptabase](https://aptabase.com), in its EU region. It is on by default. You can turn it off at any time: choose **About Glimpse** in the menu and clear **Share anonymous usage statistics**. While it is off, nothing is sent.
 
 - **What is sent:** actions such as opening the app, signing in, how many photos you add and have selected (only the number), changing the interval, pausing, turning Glimpse off, changing "Start at login", clicking "Contact me", or quitting; a short error type if sign-in fails; the app version, macOS version and language; and a random session ID that is not saved on your Mac.
 - **Country:** Aptabase works out your country from your IP address. It does not store the IP address.
