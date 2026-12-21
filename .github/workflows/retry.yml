@@ -1,0 +1,40 @@
+# Re-runs a Build that failed only because GitHub had no free machine for one of its jobs
+# ("The job was not acquired by Runner ..."). Real failures are left alone. At most 3 tries.
+name: Retry stuck builds
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 3 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Re-run if no machine was available
+        run: |
+          stuck=false
+          for check in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id'); do
+            if gh api "repos/$GITHUB_REPOSITORY/check-runs/$check/annotations" --jq '.[].message' \
+                | grep -q "was not acquired by Runner"; then
+              stuck=true
+            fi
+          done
+          if [[ $stuck == true ]]; then
+            echo "Run $RUN waited for a machine that never came; running it again."
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun"
+          else
+            echo "Run $RUN failed for another reason; not retrying."
+          fi

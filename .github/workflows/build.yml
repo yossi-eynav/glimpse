@@ -17,7 +17,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-latest
+    # Linux: the tests are plain Node, and GitHub's Mac machines are sometimes all busy.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
