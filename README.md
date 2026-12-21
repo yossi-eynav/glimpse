@@ -23,12 +23,12 @@ The full specification is in [`specs/001-photos-wallpaper-rotation/`](specs/001-
 
 ## Install
 
-Glimpse runs on macOS 14 (Sonoma) or later, on Apple silicon and Intel Macs. The newest build
+Glimpse runs on macOS 14 (Sonoma) or later, on Macs with Apple silicon (not Intel). The newest build
 is always on the [latest release](https://github.com/yossi-eynav/glimpse/releases/latest):
-[Glimpse-universal.dmg](https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse-universal.dmg)
-or [Glimpse-universal.zip](https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse-universal.zip).
+[Glimpse.dmg](https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse.dmg)
+or [Glimpse.zip](https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse.zip).
 
-1. Download **Glimpse-universal.dmg**, open it, and drag Glimpse to Applications.
+1. Download **Glimpse.dmg**, open it, and drag Glimpse to Applications.
 2. Open Glimpse. macOS asks you to confirm the first time, because it came from the internet.
    Click **Open**.
 3. Glimpse appears in the menu bar.
@@ -111,10 +111,10 @@ photo IDs, file names or error messages, and update `PRIVACY.md` when what is se
 npm run make
 ```
 
-This builds a universal `.app`, plus a zip and a DMG, in `out/make/`. By default the app is
+This builds an Apple silicon `.app`, plus a zip and a DMG, in `out/make/`. By default the app is
 ad-hoc signed (`scripts/adhoc-sign.sh`, run after packaging), which needs no Apple Developer
 account. Anyone else who downloads such a build has to approve it with **Open Anyway** in System
-Settings. `scripts/check-package.sh out/Glimpse-darwin-universal/Glimpse.app` checks the signature,
+Settings. `scripts/check-package.sh out/Glimpse-darwin-arm64/Glimpse.app` checks the signature,
 notarization, architectures and bundled files; add `adhoc` for an ad-hoc build.
 
 To sign with a Developer ID and notarize instead, set these environment variables first:
@@ -124,7 +124,7 @@ To sign with a Developer ID and notarize instead, set these environment variable
 | `NOTARY_KEYCHAIN_PROFILE` | A profile saved with `xcrun notarytool store-credentials` |
 | `DEVELOPER_ID` | Used to sign `glimpse-helper`, for example `Developer ID Application: Name (TEAMID)` |
 
-Then notarize the DMG with `scripts/notarize-dmg.sh out/make/dmg/universal/*.dmg`. CI does the same
+Then notarize the DMG with `scripts/notarize-dmg.sh out/make/dmg/arm64/*.dmg`. CI does the same
 with an App Store Connect API key instead of a saved profile.
 
 The DMG maker depends on two native modules, `fs-xattr` and `macos-alias`, which build during

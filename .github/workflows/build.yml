@@ -1,4 +1,4 @@
-# Tests every push and pull request, builds the signed and notarized universal dmg and zip, and
+# Tests every push and pull request, builds the signed and notarized Apple silicon dmg and zip, and
 # publishes each passing main commit as the single "latest" release
 # (specs/007-ci-release-builds, contracts/distribution.md).
 name: Build
@@ -119,9 +119,9 @@ jobs:
         run: xcrun notarytool history --key "$APPLE_API_KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" > /dev/null
       - name: Build, sign and notarize the app
         run: npm run make
-      - run: scripts/check-package.sh out/Glimpse-darwin-universal/Glimpse.app
+      - run: scripts/check-package.sh out/Glimpse-darwin-arm64/Glimpse.app
       - name: Notarize the dmg
-        run: scripts/notarize-dmg.sh out/make/dmg/universal/*.dmg
+        run: scripts/notarize-dmg.sh out/make/dmg/arm64/*.dmg
       - name: Remove signing credentials
         if: always()
         run: |
@@ -129,12 +129,12 @@ jobs:
           rm -f "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/cert.p12"
       - name: Collect
         env:
-          NAME: Glimpse-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.sha7 }}-universal
+          NAME: Glimpse-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.sha7 }}-arm64
         run: |
           shopt -s failglob
           mkdir dist-ci
-          cp out/make/dmg/universal/*.dmg "dist-ci/$NAME.dmg"
-          cp out/make/zip/darwin/universal/*.zip "dist-ci/$NAME.zip"
+          cp out/make/dmg/arm64/*.dmg "dist-ci/$NAME.dmg"
+          cp out/make/zip/darwin/arm64/*.zip "dist-ci/$NAME.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: Glimpse-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.sha7 }}
@@ -164,18 +164,18 @@ jobs:
       - name: Prepare assets and notes
         run: |
           shopt -s failglob
-          cp dl/*-universal.dmg Glimpse-universal.dmg
-          cp dl/*-universal.zip Glimpse-universal.zip
+          cp dl/*-arm64.dmg Glimpse.dmg
+          cp dl/*-arm64.zip Glimpse.zip
           # Installed copies update when currentRelease differs from their own version, so bumping
           # "version" in package.json is what rolls an update out (src/main/auto-update.ts).
           jq -n --arg version "$VERSION" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Glimpse-universal.zip" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Glimpse.zip" \
             '{currentRelease: $version, releases: [{version: $version, updateTo: {version: $version, name: "Glimpse \($version)", notes: "", pub_date: $date, url: $url}}]}' > update-mac.json
           cat > notes.md <<EOF
-          Glimpse $VERSION, built from [$SHA7](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) on $(date -u +%Y-%m-%dT%H:%M:%SZ).
+          Glimpse $VERSION for Macs with Apple silicon and macOS 14 or later, built from [$SHA7](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) on $(date -u +%Y-%m-%dT%H:%M:%SZ).
 
           **Install**
-          1. Download **Glimpse-universal.dmg**, open it, and drag Glimpse to Applications.
+          1. Download **Glimpse.dmg**, open it, and drag Glimpse to Applications.
           2. Open Glimpse. macOS asks you to confirm the first time, because it came from the internet. Click **Open**.
           3. Glimpse appears in the menu bar.
 
@@ -193,6 +193,9 @@ jobs:
           else
             gh release create latest --title "$title" --notes-file notes.md --latest
           fi
-          gh release upload latest Glimpse-universal.dmg Glimpse-universal.zip --clobber
+          gh release upload latest Glimpse.dmg Glimpse.zip --clobber
+          # Universal builds before 1.1.0 used these names.
+          gh release delete-asset latest Glimpse-universal.dmg --yes || true
+          gh release delete-asset latest Glimpse-universal.zip --yes || true
           # Last, so the feed never announces a version whose zip isn't there yet.
           gh release upload latest update-mac.json --clobber

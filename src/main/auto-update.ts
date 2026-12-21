@@ -4,7 +4,7 @@ import { createUpdater } from '../core/update/updater.ts';
 
 /** Written by CI with every release (see .github/workflows/build.yml). */
 const FEED_URL = 'https://github.com/yossi-eynav/glimpse/releases/latest/download/update-mac.json';
-export const DOWNLOAD_URL = 'https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse-universal.dmg';
+export const DOWNLOAD_URL = 'https://github.com/yossi-eynav/glimpse/releases/latest/download/Glimpse.dmg';
 
 /**
  * Mandatory updates through Electron's autoUpdater (Squirrel.Mac). macOS only accepts an update

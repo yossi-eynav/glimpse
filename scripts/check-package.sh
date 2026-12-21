@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks a packaged Glimpse.app (contracts/distribution.md D5, specs/008 M3): valid Developer ID
-# signature notarized by Apple, universal binary, the bundled helper and config, and no
+# signature notarized by Apple, Apple silicon binaries, the bundled helper and config, and no
 # screensaver. Pass "adhoc" for a local build made without a Developer ID. Exits 1 if any check fails.
 set -uo pipefail
 
@@ -32,7 +32,9 @@ else
   check "notarized by Apple" codesign --verify --strict -R=notarized --check-notarization "$app"
   check "notarization ticket is stapled" xcrun stapler validate "$app"
 fi
-check "universal (arm64 + x86_64)" bash -c 'a=$(lipo -archs "$1/Contents/MacOS/Glimpse") && [[ $a == *arm64* && $a == *x86_64* ]]' _ "$app"
+for binary in MacOS/Glimpse Resources/glimpse-helper; do
+  check "Apple silicon only: $binary" bash -c '[[ $(lipo -archs "$1") == arm64 ]]' _ "$app/Contents/$binary"
+done
 for f in glimpse-helper google.json aptabase.json; do
   check "bundles Resources/$f" test -e "$app/Contents/Resources/$f"
 done

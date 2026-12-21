@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the native piece with swiftc from the Command Line Tools (no Xcode):
 #   build/glimpse-helper             wallpaper helper (contracts/wallpaper-helper.md)
-# It is universal (arm64 + x86_64). Signs ad-hoc, or with $DEVELOPER_ID
+# It is built for Apple silicon (arm64), like the app. Signs ad-hoc, or with $DEVELOPER_ID
 # (e.g. "Developer ID Application: Name (TEAMID)") when set.
 set -euo pipefail
 
@@ -19,18 +19,9 @@ sign() {
   codesign --verify "$1"
 }
 
-# Compiles one Swift target for both architectures and merges them: universal <out> <swiftc args…>
-universal() {
-  local out="$1"
-  shift
-  for arch in arm64 x86_64; do
-    swiftc -O -target "$arch-apple-macos14.0" "$@" -o "$TMP/$(basename "$out")-$arch"
-  done
-  lipo -create "$TMP/$(basename "$out")-arm64" "$TMP/$(basename "$out")-x86_64" -output "$out"
-}
 
 build_helper() {
-  universal build/glimpse-helper -parse-as-library -framework AppKit native/helper/main.swift
+  swiftc -O -target arm64-apple-macos14.0 -parse-as-library -framework AppKit native/helper/main.swift -o build/glimpse-helper
   sign build/glimpse-helper
   echo "Built build/glimpse-helper"
 }

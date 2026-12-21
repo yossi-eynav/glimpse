@@ -1,7 +1,7 @@
 {
   "name": "glimpse",
   "productName": "Glimpse",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Rotate your macOS wallpaper through photos you choose from Google Photos.",
   "type": "module",
@@ -15,7 +15,7 @@
     "test": "node --test --test-timeout=20000 \"tests/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.test.json",
     "build:native": "bash scripts/build-native.sh",
-    "make": "npm run build && npm run build:native && electron-forge make --arch=universal"
+    "make": "npm run build && npm run build:native && electron-forge make --arch=arm64"
   },
   "dependencies": {
     "@aptabase/electron": "0.3.1",

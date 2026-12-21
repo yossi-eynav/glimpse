@@ -18,8 +18,8 @@ fi
 
 NODE_ENV=production npm run build
 npm run build:native
-npx electron-forge package --platform=mas --arch=universal
-app="out/Glimpse-mas-universal/Glimpse.app"
+npx electron-forge package --platform=mas --arch=arm64
+app="out/Glimpse-mas-arm64/Glimpse.app"
 codesign --verify --deep --strict "$app"
 echo "Built $app"
 [[ "$MAS_BUILD" == store ]] || exit 0
